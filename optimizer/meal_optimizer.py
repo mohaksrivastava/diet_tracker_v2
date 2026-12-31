@@ -202,15 +202,31 @@ def run_optimizer(recipes_df: pd.DataFrame, K: int,
             current_mult = mult
             break
 
+    def _repeats_dish(combo):
+        """True if a non-staple recipe appears in more than one slot of this combo."""
+        ns_idx = [i for si in range(K)
+                  for i, g in zip(slot_cands[si][combo[si]]["indices"],
+                                  slot_cands[si][combo[si]]["food_groups"])
+                  if g not in STAPLE_GROUPS]
+        return len(ns_idx) != len(set(ns_idx))
+
     # Phase 2.5
     top_cands = []
     refined_count = 0
     if refine and len(rl) > 0:
-        top_N = min(TOP_REFINE, len(rl))
+        # Refine the best combos that don't repeat a dish. The raw top-N can consist
+        # almost entirely of repeats, which selection would then have to reject.
+        pool = []
+        for pos, gi in enumerate(rg):
+            if len(pool) >= TOP_REFINE: break
+            if not _repeats_dish(tuple(flat[si][gi] for si in range(K))):
+                pool.append(pos)
+        if not pool:
+            pool = list(range(min(TOP_REFINE, len(rl))))
 
         slot_targets_list = [slot_targets[st] for st in slot_seq]
 
-        for i in range(top_N):
+        for i in pool:
             li = rl[i]
             gi = rg[i]
 
@@ -283,12 +299,19 @@ def run_optimizer(recipes_df: pd.DataFrame, K: int,
     selected = []
     for score, combo, chosen in top_cands:
         if len(selected)>=3: break
-        all_idx = [i for c in chosen for i in c["indices"]]
-        all_fg  = [g for c in chosen for g in c["food_groups"]]
-        ns_idx  = [i for i,g in zip(all_idx,all_fg) if g not in STAPLE_GROUPS]
-        if len(ns_idx)!=len(set(ns_idx)): continue
+        if _repeats_dish(combo): continue
         if any(sum(a==b for a,b in zip(combo,p))>=K-1 for _,p,_ in selected): continue
         selected.append((score, combo, chosen))
+
+    # The refined pool may be too alike to give 3 distinct plans: keep scanning the ranking
+    if len(selected)<3:
+        for li, gi in zip(rl, rg):
+            if len(selected)>=3: break
+            combo = tuple(flat[si][gi] for si in range(K))
+            if any(sum(a==b for a,b in zip(combo,p))>=K-1 for _,p,_ in selected): continue
+            if _repeats_dish(combo): continue
+            chosen = [slot_cands[si][combo[si]] for si in range(K)]
+            selected.append((float(scores[li]), combo, chosen))
 
     if len(selected)<3:
         for score, combo, chosen in top_cands:

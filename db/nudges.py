@@ -35,9 +35,10 @@ def get_all_nudges(conn, user_id: int, limit: int = 10) -> list[dict]:
     return [dict(r) for r in rows]
 
 
-def mark_nudge_seen(conn, nudge_id: int):
-    execute(conn,
-        "UPDATE nudges SET seen = TRUE WHERE id = %s", (nudge_id,))
+def mark_nudge_seen(conn, user_id: int, nudge_id: int) -> bool:
+    """Mark a nudge the user owns as read. Returns False if it doesn't exist or isn't theirs."""
+    return execute(conn,
+        "UPDATE nudges SET seen = TRUE WHERE id = %s AND user_id = %s", (nudge_id, user_id)) > 0
 
 
 def nudge_exists_for_today(conn, user_id: int) -> bool:

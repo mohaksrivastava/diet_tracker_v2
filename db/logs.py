@@ -102,16 +102,19 @@ def get_last_n_days_logs(conn, user_id: int, n: int = 5) -> pd.DataFrame:
     return df.sort_values("log_date") if not df.empty else df
 
 
-def update_log_entry(conn, log_id: int, meal_type: str, calories: int,
+def update_log_entry(conn, user_id: int, log_id: int, meal_type: str, calories: int,
                      protein_g: float, carb_g: float, fat_g: float,
-                     fiber_g: float | None = None):
-    execute(conn,
+                     fiber_g: float | None = None) -> bool:
+    """Update a log the user owns. Returns False if it doesn't exist or isn't theirs."""
+    return execute(conn,
         """UPDATE meal_logs
            SET meal_type=%s, calories=%s, protein_g=%s, carb_g=%s, fat_g=%s, fiber_g=%s
-           WHERE id=%s""",
+           WHERE id=%s AND user_id=%s""",
         (meal_type, int(calories), float(protein_g), float(carb_g), float(fat_g),
-         float(fiber_g) if fiber_g is not None else None, log_id))
+         float(fiber_g) if fiber_g is not None else None, log_id, user_id)) > 0
 
 
-def delete_log_entry(conn, log_id: int):
-    execute(conn, "DELETE FROM meal_logs WHERE id = %s", (log_id,))
+def delete_log_entry(conn, user_id: int, log_id: int) -> bool:
+    """Delete a log the user owns. Returns False if it doesn't exist or isn't theirs."""
+    return execute(conn,
+        "DELETE FROM meal_logs WHERE id = %s AND user_id = %s", (log_id, user_id)) > 0

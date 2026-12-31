@@ -1033,7 +1033,8 @@ def _edit_log_dialog(log_id: int, recipe_name: str, current_meal_type: str,
         new_fat  = st.number_input("Fat (g)",     value=float(fat_g),       min_value=0.0, step=0.5)
 
     if st.button("Save", type="primary", use_container_width=True):
-        update_log_entry(conn(), log_id, new_meal_type, new_cal, new_prot, new_carb, new_fat)
+        update_log_entry(conn(), st.session_state.user_id, log_id, new_meal_type,
+                         new_cal, new_prot, new_carb, new_fat)
         st.rerun()
 
 
@@ -1078,7 +1079,7 @@ def logs_page():
                                      row["protein_g"], row["carb_g"], row["fat_g"])
             with c_del:
                 if st.button("🗑️", key=f"del_{row['id']}", help="Delete"):
-                    delete_log_entry(conn(), int(row["id"]))
+                    delete_log_entry(conn(), uid, int(row["id"]))
                     st.rerun()
 
         st.markdown("")
@@ -1236,7 +1237,7 @@ def notifications_page():
         )
         if unseen:
             if st.button("Mark as read", key=f"mark_{nudge['id']}"):
-                mark_nudge_seen(conn(), nudge["id"])
+                mark_nudge_seen(conn(), uid, nudge["id"])
                 st.rerun()
 
 

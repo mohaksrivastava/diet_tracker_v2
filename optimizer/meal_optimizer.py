@@ -283,14 +283,12 @@ def run_optimizer(recipes_df: pd.DataFrame, K: int,
     selected = []
     for score, combo, chosen in top_cands:
         if len(selected)>=3: break
-        combo  = tuple(flat[si][gi] for si in range(K))
-        chosen = [slot_cands[si][combo[si]] for si in range(K)]
         all_idx = [i for c in chosen for i in c["indices"]]
         all_fg  = [g for c in chosen for g in c["food_groups"]]
         ns_idx  = [i for i,g in zip(all_idx,all_fg) if g not in STAPLE_GROUPS]
         if len(ns_idx)!=len(set(ns_idx)): continue
         if any(sum(a==b for a,b in zip(combo,p))>=K-1 for _,p,_ in selected): continue
-        selected.append((float(scores[li]), combo, chosen))
+        selected.append((score, combo, chosen))
 
     if len(selected)<3:
         for score, combo, chosen in top_cands:

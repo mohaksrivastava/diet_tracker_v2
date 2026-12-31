@@ -431,9 +431,10 @@ def _gap_fill(plan, fillers_df, nt, food_pref, fiber_active=False):
     }
 
     target_slot = plan["slots"][-1]["type"]
-    updated = []
-    for slot in plan["slots"]:
-        if slot["type"]==target_slot:
+    # Match by position, not type: 5-meal plans have two snack slots
+    updated = []; last = len(plan["slots"])-1
+    for si, slot in enumerate(plan["slots"]):
+        if si==last:
             updated.append({**slot,
                 "recipes":  slot["recipes"]+[filler_r],
                 "total_cal":slot["total_cal"]+fc,

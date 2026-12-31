@@ -16,6 +16,7 @@ import pandas as pd
 import numpy as np
 
 from optimizer.meal_optimizer import (
+    _gap_fill,
     run_optimizer,
     get_slot_target,
     ALLOWED_TYPES,
@@ -1186,3 +1187,18 @@ class TestRefinementPoolSkipsRepeats:
             dishes = [r['name'] for s in plan['slots'] for r in s['recipes']
                       if r.get('food_group') not in STAPLE_GROUPS]
             assert len(dishes) == len(set(dishes)), f'repeated dish in {dishes}'
+
+
+class TestGapFillerSlot:
+    def test_filler_added_once_when_two_slots_share_a_type(self, target_1800):
+        """5-meal plans have two snack slots; the filler belongs in the last one only."""
+        slots = [{'type': t, 'recipes': [], 'total_cal': 300, 'n_recipes': 0}
+                 for t in ('lunch', 'dinner', 'breakfast', 'snack', 'snack')]
+        plan = dict(slots=slots, total_cal=1500, protein_g=90.0, carb_g=200.0, fat_g=35.0)
+        fillers = pd.DataFrame([dict(name='Boiled Eggs', food_type='egg', calories=150,
+                                     protein=13, carbohydrate=1, fat=10,
+                                     portion_typical=1.0, portion_max=2.0)])
+        out = _gap_fill(plan, fillers, target_1800, 'non-veg')
+
+        assert [len(s['recipes']) for s in out['slots']] == [0, 0, 0, 0, 1]
+        assert sum(s['total_cal'] for s in out['slots']) == out['total_cal']
